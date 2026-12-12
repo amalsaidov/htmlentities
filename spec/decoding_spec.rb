@@ -28,6 +28,17 @@ RSpec.describe "Decoding" do
       expect(codec.decode("&#x60;")).to eq("`")
     end
 
+    it "leaves out-of-range numeric entities untouched instead of raising" do
+      # Codepoints above U+10FFFF and surrogate halves have no UTF-8 character
+      # and previously raised RangeError when decoding untrusted input.
+      expect(codec.decode("&#1114112;")).to eq("&#1114112;")
+      expect(codec.decode("&#9999999;")).to eq("&#9999999;")
+      expect(codec.decode("&#x110000;")).to eq("&#x110000;")
+      expect(codec.decode("&#xFFFFFF;")).to eq("&#xFFFFFF;")
+      expect(codec.decode("&#xD800;")).to eq("&#xD800;")
+      expect(codec.decode("a &#xDFFF; b")).to eq("a &#xDFFF; b")
+    end
+
     it "does not mutate string being decoded" do
       original = "&lt;&#163;"
       input = original.dup

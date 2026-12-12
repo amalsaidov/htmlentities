@@ -11,9 +11,9 @@ class HTMLEntities
         if $1 && (codepoint = @map[$1])
           codepoint.chr(Encoding::UTF_8)
         elsif $2
-          $2.to_i(10).chr(Encoding::UTF_8)
+          decode_codepoint($2.to_i(10)) || $&
         elsif $3
-          $3.to_i(16).chr(Encoding::UTF_8)
+          decode_codepoint($3.to_i(16)) || $&
         else
           $&
         end
@@ -21,6 +21,15 @@ class HTMLEntities
     end
 
     private
+
+    # Numeric character references can name codepoints that do not exist, such
+    # as values above the Unicode maximum or surrogate halves. Return nil for
+    # those so the original reference is left untouched rather than raising.
+    def decode_codepoint(codepoint) #:nodoc:
+      return nil if codepoint > 0x10FFFF || (0xD800..0xDFFF).cover?(codepoint)
+
+      codepoint.chr(Encoding::UTF_8)
+    end
 
     def prepare(string) #:nodoc:
       string.to_s.encode(Encoding::UTF_8)
